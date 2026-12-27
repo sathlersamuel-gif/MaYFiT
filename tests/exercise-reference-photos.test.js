@@ -108,3 +108,14 @@ test("restored workout retains the original series, repetitions, pause and timer
   assert.match(html,/TEMPO DE PAUSA/);
   assert.match(html,/mayfit-pause-seconds|mayfit_pause_seconds/);
 });
+
+test("camera and gallery use accessible native file inputs and do not wait for previous-photo download", () => {
+  const source=readFileSync(new URL("../src/exercise-reference-photo.jsx", import.meta.url), "utf8");
+  const css=readFileSync(new URL("../src/exercise-reference-photo.css", import.meta.url), "utf8");
+  assert.match(source,/aria-label="Tirar foto" accept="image\/\*" capture="environment"/);
+  assert.match(source,/aria-label="Escolher da galeria" accept="image\/\*" disabled=/);
+  assert.doesNotMatch(source,/camera\.current\?\.click|gallery\.current\?\.click/);
+  assert.match(source,/setAuthStatus\("ready"\);[\s\S]*?await loadReferencePhoto/);
+  assert.match(source,/Você está no modo Ver aluno/);
+  assert.match(css,/\.mayfit-native-file input\[type=file\]/);
+});

@@ -18,12 +18,12 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
   const scopeKey = String(scope.profile?.id || "") + ":" + String(scope.selected || "") + ":" + exercise.type;
   const [zoom, setZoom] = useState(standalone);
   const [owner, setOwner] = useState(null);
+  const [authStatus, setAuthStatus] = useState("checking");
   const [photo, setPhoto] = useState(null);
   const [view, setView] = useState("original");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const camera = useRef(null);
-  const gallery = useRef(null);
+  const operation = useRef(0);
   const closeBtn = useRef(null);
   const trigger = useRef(null);
   const activeScope = useRef(scopeKey);
@@ -36,23 +36,34 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
 
   useEffect(() => {
     let alive = true;
+    const before = operation.current;
     activeScope.current = scopeKey;
     setOwner(null);
+    setAuthStatus("checking");
     setPhoto(null);
     setError("");
     setBusy(false);
     setZoom(standalone);
     (async () => {
       const id = await authenticatedReferencePhotoOwner();
-      if (!alive || !id) return;
+      if (!alive) return;
+      if (!id) {
+        setAuthStatus("denied");
+        return;
+      }
+      setOwner({ scopeKey, id });
+      setAuthStatus("ready");
       try {
         const blob = await loadReferencePhoto(id, exercise.type);
-        if (alive && blob) { setPhoto({ scopeKey, url: URL.createObjectURL(blob) }); if (standalone) setView("personal"); }
-      } finally {
-        if (alive) setOwner({ scopeKey, id });
+        if (alive && blob && operation.current === before) {
+          setPhoto({ scopeKey, url: URL.createObjectURL(blob) });
+          if (standalone) setView("personal");
+        }
+      } catch {
+        if (alive && operation.current === before) setError("Não foi possível carregar sua foto anterior. Você ainda pode adicionar uma nova.");
       }
     })().catch(() => {
-      if (alive) setError("Não foi possível carregar sua foto. Tente novamente mais tarde.");
+      if (alive) { setAuthStatus("retry"); setError("Não foi possível conferir sua sessão. Tente selecionar a foto novamente."); }
     });
     return () => { alive = false; if (activeScope.current === scopeKey) activeScope.current = null; };
   }, [scopeKey]);
@@ -76,20 +87,29 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
   const upload = async event => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || !authorized || busy) return;
+    if (!file || busy) return;
     const startedScope = scopeKey;
+    operation.current++;
     setBusy(true);
     setError("");
     try {
+      const id = await authenticatedReferencePhotoOwner();
+      if (!id) {
+        if (activeScope.current === startedScope) setAuthStatus("denied");
+        throw new Error("Entre diretamente na conta do aluno para salvar a foto.");
+      }
+      if (activeScope.current !== startedScope) return;
+      setOwner({ scopeKey, id });
+      setAuthStatus("ready");
       const blob = await prepareReferencePhoto(file);
       if (activeScope.current !== startedScope) return;
-      await saveReferencePhoto(authorized, exercise.type, blob);
+      await saveReferencePhoto(id, exercise.type, blob);
       if (activeScope.current !== startedScope) return;
       setPhoto({ scopeKey, url: URL.createObjectURL(blob) });
       setView("personal");
       onChange?.();
-    } catch {
-      if (activeScope.current === startedScope) setError("Não foi possível salvar a foto. Confira a conexão e tente outra imagem.");
+    } catch (e) {
+      if (activeScope.current === startedScope) setError(e?.message?.includes("Entre diretamente") ? e.message : "Não foi possível salvar a foto. Confira a conexão e tente outra imagem.");
     } finally {
       if (activeScope.current === startedScope) setBusy(false);
     }
@@ -97,6 +117,7 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
   const remove = async () => {
     if (!authorized || busy || !window.confirm("Remover sua foto deste exercício? A referência original será mantida.")) return;
     const startedScope = scopeKey;
+    operation.current++;
     setBusy(true);
     setError("");
     try {
@@ -133,20 +154,25 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
           <button type="button" aria-pressed={view === "personal"} onClick={() => setView("personal")}>Minha foto</button>
           <button type="button" aria-pressed={view === "original"} onClick={() => setView("original")}>Fotos originais</button>
         </div>}
+        <div className="mayfit-reference-actions">
+          <div className="mayfit-reference-label">{personal ? "Trocar minha foto" : "Adicionar minha foto de referência"}</div>
+          <div className="mayfit-reference-buttons">
+            <label className="mayfit-native-file"><Camera /><span>Tirar foto</span>
+              <input type="file" aria-label="Tirar foto" accept="image/*" capture="environment" disabled={busy || authStatus === "denied"} onChange={upload} />
+            </label>
+            <label className="mayfit-native-file"><ImagePlus /><span>Galeria</span>
+              <input type="file" aria-label="Escolher da galeria" accept="image/*" disabled={busy || authStatus === "denied"} onChange={upload} />
+            </label>
+          </div>
+          {authStatus === "denied" && <p className="mayfit-reference-status" role="alert">
+            {scope.profile?.adminPreview ? "Você está no modo Ver aluno do administrador. Para salvar suas próprias fotos, entre diretamente na conta do aluno." : "Entre novamente na conta do aluno para adicionar fotos."}
+          </p>}
+          {personal && authorized && <button className="mayfit-reference-remove" disabled={busy} type="button" onClick={remove}>Remover minha foto</button>}
+          <small>Foto particular, salva apenas na sua conta. As fotos originais continuam disponíveis.</small>
+        </div>
         <div className="mayfit-reference-images">
           {personal && view === "personal" ? <img className="mayfit-reference-large" src={personal} alt="Minha foto de referência" /> : (images.length ? <OriginalPair images={images} fix={fix} modal /> : <p className="mayfit-reference-status">Nenhuma foto original disponível para este exercício.</p>)}
         </div>
-        {authorized && <div className="mayfit-reference-actions">
-          <div className="mayfit-reference-label">{personal ? "Trocar minha foto" : "Adicionar minha foto de referência"}</div>
-          <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={upload} />
-          <input ref={gallery} type="file" accept="image/*" hidden onChange={upload} />
-          <div className="mayfit-reference-buttons">
-            <button type="button" disabled={busy} onClick={() => camera.current?.click()}><Camera /> Tirar foto</button>
-            <button type="button" disabled={busy} onClick={() => gallery.current?.click()}><ImagePlus /> Galeria</button>
-          </div>
-          {personal && <button className="mayfit-reference-remove" disabled={busy} type="button" onClick={remove}>Remover minha foto</button>}
-          <small>Foto particular, salva apenas na sua conta. As fotos originais continuam disponíveis.</small>
-        </div>}
         {busy && <p className="mayfit-reference-status" role="status">Salvando…</p>}
         {error && <p className="mayfit-reference-status" role="alert">{error}</p>}
         {exercise.tip && <p className="mayfit-reference-tip">{exercise.tip}</p>}
