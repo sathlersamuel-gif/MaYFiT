@@ -1,3 +1,4 @@
+import { disposeCatalogPhotos, refreshCatalogPhotos, showCatalogPhotoEditor } from "./catalog-reference-photo.jsx";
 import { displayName } from "./exercise-rename-translate.js";
 import {
   readWorkoutData,
@@ -93,10 +94,12 @@ function installImageRecovery(root) {
       image.classList.remove("mse-thumb-unavailable");
     });
     image.addEventListener("error", () => {
+      if (image.dataset.referencePersonal === "true") return;
       const attempt = Number(image.dataset.imageAttempt || 0) + 1;
       image.dataset.imageAttempt = String(attempt);
       if (attempt <= 2 && original) {
         setTimeout(() => {
+          if (image.dataset.referencePersonal === "true") return;
           const separator = original.includes("?") ? "&" : "?";
           image.src = `${original}${separator}mayfit_retry=${attempt}`;
         }, attempt * 350);
@@ -256,7 +259,7 @@ function render(modal, reset = false) {
         const thumb = src
           ? `<img class="mse-thumb" src="${esc(src)}" alt="${esc(rowName)}" loading="${index < EAGER_IMAGES ? "eager" : "lazy"}" decoding="async" fetchpriority="${index < EAGER_IMAGES ? "high" : "auto"}" data-expand-image="true" style="cursor:zoom-in">`
           : '<span class="mse-thumb" aria-hidden="true"></span>';
-        return `<article class="mse-item" data-type="${esc(item.id)}">${thumb}<span class="mse-info"><strong>${esc(rowName)}</strong><small>${existing ? "Já está no seu treino" : "Disponível para adicionar"}</small></span><button type="button" class="mse-action ${existing ? "remove" : ""}" data-action="${existing ? "remove" : "add"}" data-id="${existing?.id ?? ""}">${existing ? "Remover" : "Adicionar"}</button></article>`;
+        return `<article class="mse-item" data-type="${esc(item.id)}" data-original-image="${esc(src)}">${thumb}<span class="mse-info"><strong>${esc(rowName)}</strong><small>${existing ? "Já está no seu treino" : "Disponível para adicionar"}</small></span><button type="button" class="mse-action ${existing ? "remove" : ""}" data-action="${existing ? "remove" : "add"}" data-id="${existing?.id ?? ""}">${existing ? "Remover" : "Adicionar"}</button><button type="button" class="mse-photo-reference">Minha foto</button></article>`;
       })
       .join("") ||
     '<div style="padding:20px;text-align:center;color:#96a49a">Carregando exercícios...</div>';
@@ -277,11 +280,13 @@ function render(modal, reset = false) {
     list.appendChild(more);
   }
   installImageRecovery(list);
+  void refreshCatalogPhotos(modal);
   footer.textContent = `${exercises.length} exercício(s) no seu treino • ${visible.length} exibido(s)`;
 }
 
 function openFastManager() {
-  document.getElementById("mse-modal")?.remove();
+  const previous = document.getElementById("mse-modal");
+  if (previous) { disposeCatalogPhotos(previous); previous.remove(); }
   cachedCatalog();
   prewarmVisibleImages(catalog);
   const modal = document.createElement("div");
@@ -291,7 +296,7 @@ function openFastManager() {
   modal.innerHTML =
     '<div class="mse-card"><div class="mse-top"><div><h2>Adicionar ou remover exercícios</h2><div style="color:#9cac9f;font-size:13px;margin-top:4px">Lista otimizada para abrir rapidamente.</div></div><button class="mse-back" type="button">← Voltar</button></div><input class="mse-search" placeholder="Pesquisar exercício"><div class="mse-list"></div><div class="mse-footer"></div></div>';
   document.body.appendChild(modal);
-  const close = () => modal.remove();
+  const close = () => { disposeCatalogPhotos(modal); modal.remove(); };
   modal.querySelector(".mse-back").onclick = close;
   modal.addEventListener("click", (event) => {
     if (event.target === modal) close();
@@ -302,11 +307,15 @@ function openFastManager() {
     searchTimer = setTimeout(() => render(modal, true), 80);
   });
   modal.querySelector(".mse-list").addEventListener("click", (event) => {
-    const image = event.target.closest('img[data-expand-image="true"]');
+    const image = event.target.closest('img[data-expand-image="true"], .mse-photo-reference, .mse-thumb');
     if (image) {
+      const row = image.closest(".mse-item");
+      if (!row) return;
       event.preventDefault();
       event.stopPropagation();
-      openImagePreview(image.currentSrc || image.src, image.alt);
+      const original = row.dataset.originalImage || "";
+      const images = original ? [original, original.replace(/\/0\.jpg$/, "/1.jpg")] : [];
+      showCatalogPhotoEditor(row, modal, images);
       return;
     }
     const button = event.target.closest(".mse-action[data-action]");

@@ -16,11 +16,12 @@ import {
   User,
   Users,
   X,
-  ZoomIn,
 } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import "./exercise-quality.css";
+import "./mayfit-modern.css";
+import { ExerciseReferencePhoto } from "./exercise-reference-photo.jsx";
 import { displayName } from "./exercise-rename-translate.js";
 import {
   currentWorkoutOwnerId,
@@ -321,60 +322,10 @@ function Login({ data, onLogin }) {
   );
 }
 function ExercisePhoto({ exercise, compact = false }) {
-  const [zoom, setZoom] = useState(false);
   const item = itemFor(exercise.type);
-  const fallback = BASE + catalog.supino.pair[0];
-  const fix = (e) => {
-    if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
-  };
-  return (
-    <>
-      <button
-        type="button"
-        className={compact ? "exercise-photo compact" : "exercise-photo"}
-        onClick={() => setZoom(true)}
-      >
-        <div className="pose-pair">
-          <figure>
-            <b>INÍCIO</b>
-            <img src={BASE + item.pair[0]} onError={fix} />
-          </figure>
-          <figure>
-            <b>FINAL</b>
-            <img src={BASE + item.pair[1]} onError={fix} />
-          </figure>
-        </div>
-        <span>EXECUÇÃO CORRETA</span>
-        <em>
-          <ZoomIn /> ampliar
-        </em>
-      </button>
-      {zoom && (
-        <div className="exercise-modal" onClick={() => setZoom(false)}>
-          <div
-            className="exercise-modal-card"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button className="modal-close" onClick={() => setZoom(false)}>
-              <X />
-            </button>
-            <h2>{exercise.name}</h2>
-            <div className="modal-pose-pair">
-              <figure>
-                <b>INÍCIO</b>
-                <img src={BASE + item.pair[0]} onError={fix} />
-              </figure>
-              <figure>
-                <b>FINAL</b>
-                <img src={BASE + item.pair[1]} onError={fix} />
-              </figure>
-            </div>
-            <p>{exercise.tip}</p>
-          </div>
-        </div>
-      )}
-    </>
-  );
+  return <ExerciseReferencePhoto exercise={exercise} compact={compact}
+    images={item.pair.map(path => BASE + path)}
+    fallback={BASE + catalog.supino.pair[0]} />;
 }
 const format = (s) =>
   `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0")}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
@@ -386,7 +337,7 @@ const parseTime = (value) => {
   }
   return Math.max(0, Number(clean) || 0);
 };
-function Workout({ data, setData, onBack }) {
+function Workout({ data, setData, onBack, initialIndex = 0 }) {
   const [entries, setEntries] = useState(() =>
     Object.fromEntries(data.exercises.map((e) => [e.id, { ...e }])),
   );
@@ -394,6 +345,14 @@ function Workout({ data, setData, onBack }) {
     Object.fromEntries(data.exercises.map((e) => [e.id, Number(e.sets) || 1])),
   );
   const [activeId, setActiveId] = useState(null);
+  const [focusIndex, setFocusIndex] = useState(initialIndex);
+  const [focusMode, setFocusMode] = useState(true);
+  const visibleIndex = Math.min(focusIndex, Math.max(0, data.exercises.length - 1));
+  const browseExercise = (index) => {
+    if (started) return;
+    setFocusIndex(Math.max(0, Math.min(data.exercises.length - 1, index)));
+    window.dispatchEvent(new Event("mayfit-clear-workout-selection"));
+  };
   const [phase, setPhase] = useState("exercise");
   const [seconds, setSeconds] = useState(data.exercises[0]?.rest || 60);
   const [running, setRunning] = useState(false);
@@ -648,7 +607,7 @@ function Workout({ data, setData, onBack }) {
     onBack();
   };
   return (
-    <section className="workout-screen">
+    <section className={`workout-screen mayfit-modern-workout ${focusMode ? "mayfit-focus-view" : "mayfit-list-view"}`}>
       <div className="workout-top">
         <button className="icon back-button" onClick={leaveWorkout}>
           <ChevronLeft />
@@ -674,6 +633,13 @@ function Workout({ data, setData, onBack }) {
         </div>
       </div>
       <div className="workout-name-strip">{data.workoutName || "Treino A"}</div>
+      {data.exercises.length > 0 && <div className="mayfit-focus-toolbar">
+        <div className="mayfit-focus-title"><strong>{focusMode ? `${visibleIndex + 1} de ${data.exercises.length} exercícios` : "Todos os exercícios"}</strong>
+          <button type="button" onClick={() => { if (activeId) { const idx = data.exercises.findIndex(e=>e.id===activeId); if (idx >= 0) setFocusIndex(idx); } setFocusMode(value=>!value); }}>{focusMode ? "Ver todos" : "Ver por exercício"}</button>
+        </div>
+        <div className="mayfit-focus-progress" role="progressbar" aria-valuenow={focusMode ? visibleIndex + 1 : Object.values(done).filter(Boolean).length} aria-valuemin={0} aria-valuemax={data.exercises.length}><span style={{width:`${100 * (focusMode ? visibleIndex + 1 : Object.values(done).filter(Boolean).length) / data.exercises.length}%`}} /></div>
+        {focusMode && <div className="mayfit-focus-nav"><button disabled={visibleIndex===0 || started} onClick={()=>browseExercise(visibleIndex-1)} type="button">← Anterior</button><button disabled={visibleIndex===data.exercises.length-1 || started} onClick={()=>browseExercise(visibleIndex+1)} type="button">Próximo →</button></div>}
+      </div>}
       <div className="sheet">
         <div className="sheet-head">
           <span>EXERCÍCIO</span>
@@ -681,7 +647,7 @@ function Workout({ data, setData, onBack }) {
           <span>SÉRIES</span>
           <span>PROGRESSÃO</span>
         </div>
-        {data.exercises.map((e) => {
+        {data.exercises.map((e, index) => {
           const v = entries[e.id];
           const progress =
             (Number(v.load) || 0) - (Number(v.previousLoad) || 0);
@@ -690,13 +656,14 @@ function Workout({ data, setData, onBack }) {
             : (remainingSets[e.id] ?? Number(v.sets)) || 1;
           return (
             <article
-              className={done[e.id] ? "sheet-row done" : "sheet-row"}
+              className={`sheet-row ${done[e.id] ? "done" : ""} ${index === visibleIndex ? "mayfit-focused" : ""}`}
               key={e.id}
             >
               <div className="exercise-col">
                 <strong>{e.name}</strong>
                 <ExercisePhoto exercise={e} />
                 <small>{e.tip}</small>
+                <button type="button" className="mayfit-photo-shortcut" onClick={(event)=>event.currentTarget.parentElement.querySelector(".exercise-photo")?.click()}><span>📷</span> Minha foto de referência</button>
               </div>
               <div className="cell load-cell">
                 <label>
@@ -755,6 +722,11 @@ function Workout({ data, setData, onBack }) {
                 <button className="time-button" onClick={() => useTime(e)}>
                   Usar tempo
                 </button>
+              </div>
+              <div className="mayfit-series-track">
+                <strong>Séries</strong>
+                <span>{done[e.id] ? Number(v.sets) || 1 : Math.max(0, (Number(v.sets)||1) - shownSets)} de {Number(v.sets)||1} concluídas</span>
+                <div>{Array.from({length: Math.min(30, Math.max(1, Number(v.sets)||1))}, (_, i) => <span key={i} className={done[e.id] || i < Math.max(0,(Number(v.sets)||1)-shownSets) ? "completed" : ""}>{done[e.id] || i < Math.max(0,(Number(v.sets)||1)-shownSets) ? "✓" : i+1}</span>)}</div>
               </div>
               <div className="cell progress-cell">
                 <strong className={progress >= 0 ? "positive" : "negative"}>
@@ -1111,6 +1083,8 @@ function App() {
   });
   const [tab, setTab] = useState("inicio");
   const [workout, setWorkout] = useState(false);
+  const [workoutStartIndex, setWorkoutStartIndex] = useState(0);
+  const openWorkout = (index = 0) => { setWorkoutStartIndex(index); setWorkout(true); };
   const [storeReady, setStoreReady] = useState(false);
   useEffect(() => {
     let active = true;
@@ -1153,6 +1127,7 @@ function App() {
           data={data}
           setData={setData}
           onBack={() => setWorkout(false)}
+          initialIndex={workoutStartIndex}
         />
       </div>
     );
@@ -1193,7 +1168,7 @@ function App() {
                     />
                   </h1>
                   <p>{data.exercises.length} exercícios • tudo editável</p>
-                  <button className="primary" onClick={() => setWorkout(true)}>
+                  <button className="primary" onClick={() => openWorkout()}>
                     <Play />
                     Iniciar treino
                   </button>
@@ -1210,13 +1185,23 @@ function App() {
                     <span>Treinos salvos</span>
                   </article>
                 </div>
+                <section className="mayfit-home-exercise-list">
+                  <div className="mayfit-home-list-title"><h2>Meu treino</h2><button type="button" onClick={() => document.querySelector("#mayfit-student-exercises button")?.click()}>Editar</button></div>
+                  {data.exercises.length ? data.exercises.map((exercise, index) => (
+                    <button type="button" className="mayfit-home-exercise" key={exercise.id} onClick={() => openWorkout(index)}>
+                      <img src={BASE + itemFor(exercise.type).pair[0]} alt="" loading="lazy" />
+                      <span><strong>{exercise.name}</strong><small>{exercise.sets} × {exercise.reps} • {exercise.load} kg</small></span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  )) : <p>Adicione os exercícios do seu treino para começar.</p>}
+                </section>
               </>
             )}
             {tab === "treinos" && (
               <>
                 <div className="section-title">
                   <h1>Meu treino</h1>
-                  <button className="small" onClick={() => setWorkout(true)}>
+                  <button className="small" onClick={() => openWorkout()}>
                     <Play />
                     Abrir
                   </button>
@@ -1287,6 +1272,9 @@ function App() {
             >
               <Dumbbell />
               <span>Treinos</span>
+            </button>
+            <button type="button" onClick={() => { if (document.querySelector("#mayfit-body-evolution button")) document.querySelector("#mayfit-body-evolution button").click(); else { setTab("inicio"); setTimeout(()=>document.querySelector("#mayfit-body-evolution button")?.click(),250); } }}>
+              <TrendingUp /><span>Evolução</span>
             </button>
             <button
               className={tab === "perfil" ? "active" : ""}

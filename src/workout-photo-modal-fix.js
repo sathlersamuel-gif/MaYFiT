@@ -69,7 +69,7 @@ function openZoom(photo){
 
 function interceptWorkoutPhoto(event){
   const photo=event.target.closest?.('.workout-screen .exercise-photo');
-  if(!photo)return;
+  if(!photo || photo.dataset.exerciseReference === "true")return;
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation();
