@@ -89,12 +89,22 @@ test("exercise catalogue has personal photo action independent of add, remove an
   assert.match(editor,/Remover minha foto/);
 });
 
-test("focused workout retains legacy row and timer controls and offers complete list", () => {
+test("restored workout retains the original series, repetitions, pause and timer controls", () => {
   const source=readFileSync(new URL("../src/main.jsx",import.meta.url),"utf8");
-  assert.match(source,/mayfit-focus-view/);
-  assert.match(source,/Ver todos/);
-  assert.match(source,/complete-button/);
-  assert.match(source,/time-button/);
-  assert.match(source,/Finalizar e salvar treino/);
-  assert.match(source,/Minha foto de referência/);
+  const workout=source.slice(source.indexOf("function Workout("),source.indexOf("function Admin("));
+  assert.match(workout,/className="workout-screen"/);
+  assert.match(workout,/className="sheet"/);
+  assert.match(workout,/Séries/);
+  assert.match(workout,/Reps/);
+  assert.match(workout,/Tempo \(s\)/);
+  assert.match(workout,/remainingSets/);
+  assert.match(workout,/pauseValue\(\), "pause", activeId/);
+  assert.match(workout,/complete-button/);
+  assert.match(workout,/time-button/);
+  assert.match(workout,/Finalizar e salvar treino/);
+  assert.match(workout,/<ExercisePhoto exercise=\{e\}/);
+  assert.doesNotMatch(workout,/mayfit-focus-view/);
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  assert.match(html,/TEMPO DE PAUSA/);
+  assert.match(html,/mayfit-pause-seconds|mayfit_pause_seconds/);
 });

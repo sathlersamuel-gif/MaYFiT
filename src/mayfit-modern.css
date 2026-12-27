@@ -1,7 +1,7 @@
 /* Modern layout keeps the existing workout controls, timers and student features. */
 :root{--mf-modern-bg:#0a120d;--mf-modern-card:#142019;--mf-modern-border:#2c4332;--mf-modern-green:#a4e764;--mf-modern-muted:#a4b5a7}
-body:has(.mayfit-reference-home),body:has(.mayfit-modern-workout){background:var(--mf-modern-bg)!important}
-body:has(.mayfit-reference-home) .app,body:has(.mayfit-modern-workout) .app{background:var(--mf-modern-bg)!important}
+body:has(.mayfit-reference-home){background:var(--mf-modern-bg)!important}
+body:has(.mayfit-reference-home) .app{background:var(--mf-modern-bg)!important}
 html body.mayfit-tab-inicio .app>main.mayfit-reference-home{display:flex!important;flex-direction:column;gap:12px;padding:0 14px 20px!important;background:var(--mf-modern-bg)!important}
 html body.mayfit-tab-inicio .app>header.mayfit-reference-header{background:var(--mf-modern-bg)!important}
 html body.mayfit-tab-inicio #mayfit-motivation-banner{order:0;height:auto!important;min-height:0!important;padding:12px 2px 8px!important;margin:0!important;background:none!important;border:0!important;border-radius:0!important;overflow:visible!important}
@@ -26,46 +26,6 @@ html body.mayfit-tab-inicio #mayfit-feature-grid button{height:auto!important;mi
 html body:has(.mayfit-reference-header) .app>nav{display:grid!important;background:#101a13!important;border-color:var(--mf-modern-border)!important;border-radius:16px!important}
 html body:has(.mayfit-reference-header) .app>nav button.active{color:var(--mf-modern-green)!important;background:#203b25;border-radius:10px}
 html body:has(.mayfit-reference-header) .app>nav button{position:relative;min-width:0}
-.mayfit-modern-workout{background:var(--mf-modern-bg)!important;padding:12px!important}
-.mayfit-modern-workout .workout-top{background:var(--mf-modern-bg)!important}
-.mayfit-modern-workout .time-strip{border-color:var(--mf-modern-border)!important;border-radius:16px!important;background:var(--mf-modern-card)!important}
-.mayfit-modern-workout .time-strip input{color:var(--mf-modern-green)!important}
-.mayfit-modern-workout .timer-control:not(.running){background:var(--mf-modern-green)!important;box-shadow:none!important;border-color:var(--mf-modern-green)!important;color:#10210c!important}
-.mayfit-modern-workout .workout-name-strip{text-align:left!important;font-size:25px!important;margin:12px 0!important}
-.mayfit-focus-toolbar{padding:12px;border-radius:14px;border:1px solid var(--mf-modern-border);background:var(--mf-modern-card);margin-bottom:12px;display:grid;gap:10px}
-.mayfit-focus-title,.mayfit-focus-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mayfit-focus-title strong{font-size:14px}
-.mayfit-focus-toolbar button,.mayfit-photo-shortcut{color:var(--mf-modern-green)!important;background:#203b25!important;border:1px solid #456443!important;border-radius:10px!important;padding:9px 12px!important;font-size:12px!important;font-weight:800!important;min-height:40px}
-.mayfit-focus-toolbar button:disabled{opacity:.45}
-.mayfit-focus-progress{height:6px;border-radius:6px;background:#263B2C;overflow:hidden}
-.mayfit-focus-progress span{display:block;background:var(--mf-modern-green);height:100%;border-radius:6px}
-.mayfit-modern-workout.mayfit-focus-view .sheet{background:none!important;border:0!important;border-radius:0!important;overflow:visible!important}
-.mayfit-focus-view .sheet-head,.mayfit-focus-view .sheet-row:not(.mayfit-focused){display:none!important}
-.mayfit-focus-view .sheet-row.mayfit-focused{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:9px!important;background:transparent!important;border:0!important;box-shadow:none!important}
-.mayfit-focus-view .sheet-row .exercise-col{grid-column:1/-1;display:block!important;padding:8px 0!important;border:0!important}
-.mayfit-focus-view .exercise-col>strong{font-size:clamp(25px,6vw,34px)!important;text-align:left!important;text-transform:none!important;margin:0 0 10px!important}
-.mayfit-focus-view .exercise-col .exercise-photo{aspect-ratio:auto!important;height:auto!important;border:0!important}
-.mayfit-focus-view .exercise-photo .pose-pair,.mayfit-focus-view .exercise-photo .mayfit-reference-thumb{aspect-ratio:1.65!important;height:auto!important;border-radius:13px!important}
-.mayfit-focus-view .exercise-photo .pose-pair img{object-fit:contain!important}
-.mayfit-photo-shortcut{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 0!important;min-height:46px!important;font-size:14px!important}
-.mayfit-list-view .mayfit-photo-shortcut{font-size:10px!important;padding:6px 2px!important}
-.mayfit-focus-view .sheet-row .load-cell,.mayfit-focus-view .sheet-row .series-cell{padding:12px!important;border:1px solid var(--mf-modern-border)!important;background:var(--mf-modern-card)!important;border-radius:14px!important}
-.mayfit-focus-view .series-cell:after{display:none!important}
-.mayfit-focus-view .sheet-row input{font-size:32px!important;color:#fff!important}
-.mayfit-focus-view .sheet-row .cell label{font-size:12px!important;color:var(--mf-modern-muted)!important}
-.mayfit-focus-view .sheet-row .progress-cell{grid-column:1/-1;display:flex!important;align-items:center;justify-content:space-between!important;gap:12px!important;padding:12px!important;border:1px solid var(--mf-modern-border)!important;background:var(--mf-modern-card)!important;border-radius:14px!important}
-.mayfit-focus-view .progress-cell .complete-button{position:relative!important;min-height:46px!important;width:auto!important;min-width:52%!important;background:var(--mf-modern-green)!important;border:0!important;border-radius:12px!important;color:transparent!important;font-size:0!important;display:grid!important;place-items:center!important}
-.mayfit-focus-view .progress-cell .complete-button::after{content:"Selecionar exercício";color:#10210c;font-size:14px;font-weight:900;white-space:nowrap}
-.mayfit-focus-view .progress-cell .complete-button.mayfit-selected::after{content:"Selecionado ✓"}
-.mayfit-focus-view .sheet-row.done .complete-button::after{content:"Concluído ✓"}
-.mayfit-focus-view .progress-cell .complete-button svg{display:none!important}
-.mayfit-series-track{display:none!important}
-.mayfit-focus-view .mayfit-series-track{display:grid!important;grid-column:1/-1;gap:8px;padding:10px 0!important;border:0!important;grid-template-columns:1fr auto}
-.mayfit-series-track>strong{font-size:16px}.mayfit-series-track>span{font-size:12px;color:var(--mf-modern-muted)}
-.mayfit-series-track>div{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
-.mayfit-series-track>div>span{min-width:36px;min-height:38px;flex:1;display:grid;place-items:center;background:var(--mf-modern-card);border:1px solid var(--mf-modern-border);border-radius:9px;color:var(--mf-modern-muted);font-weight:850}
-.mayfit-series-track>div>span.completed{background:var(--mf-modern-green);color:#10210c}
-.mayfit-modern-workout .finish{background:var(--mf-modern-green)!important;color:#10210c!important;margin-top:12px!important}
 #mse-modal .mse-card{background:var(--mf-modern-bg)!important}
 #mse-modal .mse-top{padding:14px!important}
 #mse-modal .mse-top h2{font-size:20px!important;line-height:1.2}
@@ -96,16 +56,6 @@ html body.mayfit-tab-inicio .mayfit-home-exercise-list{order:4;display:grid;gap:
 .mayfit-home-exercise small{color:var(--mf-modern-muted);font-size:12px;margin-top:4px}
 .mayfit-home-exercise>span:last-child{font-size:28px;color:var(--mf-modern-muted)}
 .mayfit-home-exercise-list>p{font-size:14px;color:var(--mf-modern-muted);margin:0}
-.mayfit-focus-view .sheet-row .load-cell{grid-column:1!important;grid-row:auto!important}
-.mayfit-focus-view .sheet-row .series-cell{grid-column:2!important;grid-row:auto!important}
-.mayfit-focus-view .sheet-row .series-pair{grid-column:1!important;grid-row:1!important}
-.mayfit-focus-view .sheet-row .rest-label{grid-column:2!important;grid-row:1!important;flex-direction:column}
-.mayfit-focus-view .sheet-row .rest-label::before{content:"TEMPO (s)";display:block;font-size:10px;color:var(--mf-modern-muted);margin-bottom:6px}
-.mayfit-focus-view .sheet-row .progress-cell{grid-column:1/-1!important;flex-direction:row!important}
-.mayfit-focus-view .sheet-row .progress-cell>strong{width:auto!important;flex:1}
-.mayfit-focus-view .progress-cell .complete-button{flex:1 1 52%!important;height:46px!important}
-.mayfit-focus-view .sheet-row.done .complete-button{color:transparent!important}
-.mayfit-focus-view .progress-cell .complete-button.mayfit-selected::after{font-size:14px!important}
 html #mse-modal .mse-item{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 html #mse-modal .mse-item .mse-thumb{grid-column:1/2!important;width:56px!important;height:55px!important}
 html #mse-modal .mse-item .mse-info{grid-column:2/7!important;padding-left:8px!important;min-width:0}
@@ -115,4 +65,3 @@ html #mse-modal .mse-item .mse-rename{grid-column:5/7!important}
 html #mse-modal .mse-search{width:calc(100% - 28px)!important;max-width:calc(100% - 28px)!important;margin-inline:14px!important;box-sizing:border-box!important}
 html body:has(.mayfit-reference-header) .app>nav{position:fixed!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;width:min(740px,calc(100% - 24px))!important;margin:0!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important;z-index:9000!important}
 html body.mayfit-tab-inicio .app>main.mayfit-reference-home{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
-.mayfit-focus-view .sheet-row .series-pair label,.mayfit-focus-view .sheet-row .rest-label{font-size:0!important}
