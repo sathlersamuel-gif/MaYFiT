@@ -119,3 +119,16 @@ test("camera and gallery use accessible native file inputs and do not wait for p
   assert.match(source,/Você está no modo Ver aluno/);
   assert.match(css,/\.mayfit-native-file input\[type=file\]/);
 });
+
+test("photo editor visibly confirms a persisted photo and keeps return controls available", () => {
+  const source=readFileSync(new URL("../src/exercise-reference-photo.jsx", import.meta.url), "utf8");
+  const css=readFileSync(new URL("../src/exercise-reference-photo.css", import.meta.url), "utf8");
+  assert.match(source,/await saveReferencePhoto[\s\S]*?setPhoto/);
+  assert.match(source,/Foto salva na sua conta/);
+  assert.match(source,/Salvar e voltar/);
+  assert.match(source,/← Voltar/);
+  assert.match(source,/if \(busyRef.current\) return; setZoom/);
+  assert.match(source,/disabled=\{busy \|\| !!error\}/);
+  assert.match(css,/\.mayfit-reference-content\{[^}]*overflow-y:auto/);
+  assert.match(css,/\.mayfit-reference-footer\{flex:0 0 auto/);
+});

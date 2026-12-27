@@ -24,12 +24,13 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const operation = useRef(0);
+  const busyRef = useRef(false);
   const closeBtn = useRef(null);
   const trigger = useRef(null);
   const activeScope = useRef(scopeKey);
   activeScope.current = scopeKey;
   const fix = e => { if (fallback && e.currentTarget.src !== fallback) e.currentTarget.src = fallback; };
-  const close = () => { setZoom(false); onClose?.(); };
+  const close = () => { if (busyRef.current) return; setZoom(false); onClose?.(); };
   // Scope photo state to the signed-in account and the exercise, including a change of selected student.
   const personal = photo?.scopeKey === scopeKey ? photo.url : null;
   const authorized = owner?.scopeKey === scopeKey ? owner.id : null;
@@ -42,6 +43,7 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
     setAuthStatus("checking");
     setPhoto(null);
     setError("");
+    busyRef.current = false;
     setBusy(false);
     setZoom(standalone);
     (async () => {
@@ -87,9 +89,10 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
   const upload = async event => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || busy) return;
+    if (!file || busyRef.current) return;
     const startedScope = scopeKey;
     operation.current++;
+    busyRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -111,13 +114,14 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
     } catch (e) {
       if (activeScope.current === startedScope) setError(e?.message?.includes("Entre diretamente") ? e.message : "Não foi possível salvar a foto. Confira a conexão e tente outra imagem.");
     } finally {
-      if (activeScope.current === startedScope) setBusy(false);
+      if (activeScope.current === startedScope) { busyRef.current = false; setBusy(false); }
     }
   };
   const remove = async () => {
-    if (!authorized || busy || !window.confirm("Remover sua foto deste exercício? A referência original será mantida.")) return;
+    if (!authorized || busyRef.current || !window.confirm("Remover sua foto deste exercício? A referência original será mantida.")) return;
     const startedScope = scopeKey;
     operation.current++;
+    busyRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -130,7 +134,7 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
     } catch {
       if (activeScope.current === startedScope) setError("Não foi possível remover a foto. Tente novamente.");
     } finally {
-      if (activeScope.current === startedScope) setBusy(false);
+      if (activeScope.current === startedScope) { busyRef.current = false; setBusy(false); }
     }
   };
   const open = () => {
@@ -149,7 +153,8 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
     </button>}
     {zoom && createPortal(<div className="mayfit-reference-overlay" onClick={e => { if (e.target === e.currentTarget) close(); }}>
       <section role="dialog" aria-modal="true" aria-label={"Fotos de " + exercise.name} className="mayfit-reference-dialog">
-        <header className="mayfit-reference-title"><h2>{exercise.name}</h2><button ref={closeBtn} type="button" onClick={close} aria-label="Fechar"><X /></button></header>
+        <header className="mayfit-reference-title"><h2>{exercise.name}</h2><button ref={closeBtn} type="button" onClick={close} disabled={busy} aria-label="Fechar"><X /></button></header>
+        <div className="mayfit-reference-content">
         {personal && <div className="mayfit-reference-tabs">
           <button type="button" aria-pressed={view === "personal"} onClick={() => setView("personal")}>Minha foto</button>
           <button type="button" aria-pressed={view === "original"} onClick={() => setView("original")}>Fotos originais</button>
@@ -173,9 +178,18 @@ export function ExerciseReferencePhoto({ exercise, images, fallback, compact, st
         <div className="mayfit-reference-images">
           {personal && view === "personal" ? <img className="mayfit-reference-large" src={personal} alt="Minha foto de referência" /> : (images.length ? <OriginalPair images={images} fix={fix} modal /> : <p className="mayfit-reference-status">Nenhuma foto original disponível para este exercício.</p>)}
         </div>
-        {busy && <p className="mayfit-reference-status" role="status">Salvando…</p>}
-        {error && <p className="mayfit-reference-status" role="alert">{error}</p>}
         {exercise.tip && <p className="mayfit-reference-tip">{exercise.tip}</p>}
+        </div>
+        <footer className="mayfit-reference-footer">
+          {busy ? <p className="mayfit-reference-feedback" role="status">Salvando alterações… aguarde.</p>
+            : error ? <p className="mayfit-reference-feedback" role="alert">{error}</p>
+            : personal ? <p className="mayfit-reference-feedback mayfit-reference-saved" role="status">✓ Foto salva na sua conta.</p>
+            : <p className="mayfit-reference-feedback" role="status">Selecione uma foto para salvar automaticamente.</p>}
+          <div className="mayfit-reference-footer-buttons">
+            <button type="button" onClick={close} disabled={busy}>← Voltar</button>
+            {personal && <button type="button" className="mayfit-reference-done" disabled={busy || !!error} onClick={close}>Salvar e voltar</button>}
+          </div>
+        </footer>
       </section>
     </div>, document.body)}
   </>;

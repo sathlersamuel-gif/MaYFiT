@@ -37,3 +37,17 @@
 .mayfit-reference-buttons .mayfit-native-file:has(input:disabled){opacity:.5;cursor:not-allowed}
 .mayfit-reference-buttons .mayfit-native-file:focus-within{outline:2px solid #a4e764;outline-offset:2px}
 .mayfit-reference-overlay{z-index:2147483000!important}
+
+/* Keep feedback and return controls visible on short/mobile viewports,
+   independently of the height of the image. */
+.mayfit-reference-dialog{display:flex!important;flex-direction:column;overflow:hidden!important}
+.mayfit-reference-title{flex:0 0 auto}
+.mayfit-reference-content{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+.mayfit-reference-footer{flex:0 0 auto;position:static!important;display:grid!important;gap:8px;margin:4px 0 0!important;padding:10px 0 0!important;background:#0b160f!important;border-top:1px solid #38543d;box-shadow:none!important}
+.mayfit-reference-feedback{font-size:13px;line-height:1.35;margin:0;color:#aab7ad}
+.mayfit-reference-feedback[role=alert]{color:#ffbdb3}
+.mayfit-reference-saved{color:#b5ef76;font-weight:800}
+.mayfit-reference-footer-buttons{display:flex;gap:8px}
+.mayfit-reference-footer-buttons button{flex:1;min-height:48px;background:#213627;color:#c4f5a2;border:1px solid #4a714c;border-radius:11px;padding:8px;font-size:15px;font-weight:800}
+.mayfit-reference-footer-buttons .mayfit-reference-done{background:#8bd34b;color:#0a1509;border-color:#8bd34b}
+.mayfit-reference-footer-buttons button:disabled,.mayfit-reference-title button:disabled{opacity:.5;cursor:not-allowed}
